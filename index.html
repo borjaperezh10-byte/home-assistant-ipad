@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="white">
+  <title>Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --white: #ffffff;
+      --off: #f7f6f2;
+      --ink: #1a1a18;
+      --muted: #888780;
+      --border: rgba(0,0,0,0.08);
+      --accent: #1D9E75;
+      --accent-light: #E1F5EE;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    /* ── SCREEN LOCK OVERLAY ── */
+    #lock-screen {
+      position: fixed; inset: 0;
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity 0.6s ease;
+    }
+    #lock-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #lock-time {
+      font-family: 'DM Serif Display', serif;
+      font-size: 96px;
+      color: var(--ink);
+      opacity: 0.12;
+      letter-spacing: -2px;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    #app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+      padding: 32px 36px 24px;
+      gap: 28px;
+    }
+
+    /* ── TOP ROW ── */
+    #top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 24px;
+    }
+
+    /* DATE */
+    #date-block {}
+    #weekday {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    #date-display {
+      font-family: 'DM Serif Display', serif;
+      font-size: 38px;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    /* CLOCK */
+    #clock-block {
+      text-align: center;
+    }
+    #clock {
+      font-family: 'DM Serif Display', serif;
+      font-size: 72px;
+      letter-spacing: -2px;
+      color: var(--ink);
+      line-height: 1;
+    }
+    #clock-seconds {
+      font-size: 32px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+    }
+
+    /* WEATHER */
+    #weather-block {
+      text-align: right;
+    }
+    #weather-temp {
+      font-family: 'DM Serif Display', serif;
+      font-size: 48px;
+      color: var(--ink);
+      line-height: 1;
+    }
+    #weather-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    #weather-icon {
+      font-size: 22px;
+    }
+
+    /* ── DIVIDER ── */
+    #divider {
+      height: 0.5px;
+      background: var(--border);
+    }
+
+    /* ── CALENDAR ── */
+    #calendar-section {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #cal-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    #cal-month {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    #events-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    #events-list::-webkit-scrollbar { display: none; }
+
+    .event-item {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--off);
+      border-left: 3px solid transparent;
+    }
+    .event-item.today {
+      background: var(--accent-light);
+      border-left-color: var(--accent);
+    }
+    .event-time {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      padding-top: 1px;
+      white-space: nowrap;
+    }
+    .event-item.today .event-time {
+      color: var(--accent);
+    }
+    .event-title {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+    .event-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .event-date-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 0 4px;
+      grid-column: 1 / -1;
+    }
+    .no-events {
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 0;
+    }
+
+    /* ── CONFIG PANEL ── */
+    #config-btn {
+      position: fixed;
+      bottom: 16px; right: 16px;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--off);
+      border: 0.5px solid var(--border);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      color: var(--muted);
+      z-index: 100;
+    }
+    #config-panel {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,0.97);
+      z-index: 200;
+      padding: 40px 36px;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+    #config-panel.open { display: flex; }
+    #config-panel h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 28px;
+      margin-bottom: 4px;
+    }
+    .cfg-section { border-top: 0.5px solid var(--border); padding-top: 16px; }
+    .cfg-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .cfg-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 0.5px solid rgba(0,0,0,0.15);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      background: var(--off);
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .cfg-input:focus { outline: none; border-color: var(--accent); }
+    .cfg-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .cfg-btn {
+      padding: 12px 24px;
+      background: var(--ink);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+    }
+    .cfg-btn-sec {
+      padding: 12px 24px;
+      background: transparent;
+      color: var(--muted);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .cfg-status {
+      font-size: 13px;
+      color: var(--accent);
+      text-align: center;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen">
+  <div id="lock-time">--:--</div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div id="top">
+    <!-- DATE -->
+    <div id="date-block">
+      <div id="weekday">—</div>
+      <div id="date-display">— de —</div>
+    </div>
+
+    <!-- CLOCK -->
+    <div id="clock-block">
+      <div id="clock">
+        <span id="h">--</span><span style="opacity:0.3">:</span><span id="m">--</span><span id="clock-seconds"> --</span>
+      </div>
+    </div>
+
+    <!-- WEATHER -->
+    <div id="weather-block">
+      <div id="weather-temp">--°</div>
+      <div id="weather-desc"><span id="weather-icon"></span> <span id="weather-text">cargando...</span></div>
+    </div>
+  </div>
+
+  <div id="divider"></div>
+
+  <!-- CALENDAR -->
+  <div id="calendar-section">
+    <div id="cal-header">
+      <div id="cal-title">Eventos del mes</div>
+      <div id="cal-month"></div>
+    </div>
+    <div id="events-list">
+      <div class="no-events">Configura tu calendario en ⚙</div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG BUTTON -->
+<div id="config-btn" onclick="openConfig()">⚙</div>
+
+<!-- CONFIG PANEL -->
+<div id="config-panel">
+  <h2>Configuración</h2>
+  <p style="font-size:13px;color:var(--muted);">Configura una vez y listo. Los datos se guardan en este dispositivo.</p>
+
+  <div class="cfg-section">
+    <div class="cfg-label">Google Calendar — URL pública</div>
+    <input class="cfg-input" id="cfg-cal-url" type="url" placeholder="https://calendar.google.com/calendar/ical/...">
+    <p class="cfg-hint">En Google Calendar → tu calendario → ⋮ → Configuración → <strong>Dirección URL de iCal</strong> (debe ser público o tener enlace privado).</p>
+  </div>
+
+  <div class="cfg-section">
+    <div class="cfg-label">Ciudad para el tiempo (en inglés)</div>
+    <input class="cfg-input" id="cfg-city" type="text" placeholder="Valencia" value="Valencia">
+    <p class="cfg-hint">Escribe el nombre de tu ciudad en inglés. Usa Open-Meteo (sin API key).</p>
+  </div>
+
+  <div class="cfg-section">
+    <div class="cfg-label">Sensor de movimiento Xiaomi</div>
+    <p class="cfg-hint" style="margin-bottom:8px;">Si tienes Home Assistant instalado en casa, introduce la URL del webhook que activa la pantalla. Si no, déjalo vacío y la pantalla estará siempre encendida.</p>
+    <input class="cfg-input" id="cfg-webhook" type="url" placeholder="http://homeassistant.local:8123/api/webhook/...">
+  </div>
+
+  <div class="cfg-section">
+    <div class="cfg-label">Tiempo sin movimiento antes de apagar (minutos)</div>
+    <input class="cfg-input" id="cfg-timeout" type="number" placeholder="5" min="1" max="60" value="5">
+  </div>
+
+  <div id="cfg-status" class="cfg-status"></div>
+  <button class="cfg-btn" onclick="saveConfig()">Guardar y aplicar</button>
+  <button class="cfg-btn-sec" onclick="closeConfig()">Cancelar</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════
+const STORAGE_KEY = 'ha_config_v2';
+
+function loadConfig() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e) { return {}; }
+}
+function saveConfig() {
+  const cfg = {
+    calUrl: document.getElementById('cfg-cal-url').value.trim(),
+    city: document.getElementById('cfg-city').value.trim() || 'Valencia',
+    webhook: document.getElementById('cfg-webhook').value.trim(),
+    timeout: parseInt(document.getElementById('cfg-timeout').value) || 5,
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+  document.getElementById('cfg-status').textContent = '✓ Guardado correctamente';
+  setTimeout(() => {
+    closeConfig();
+    init();
+  }, 800);
+}
+function openConfig() {
+  const cfg = loadConfig();
+  document.getElementById('cfg-cal-url').value = cfg.calUrl || '';
+  document.getElementById('cfg-city').value = cfg.city || 'Valencia';
+  document.getElementById('cfg-webhook').value = cfg.webhook || '';
+  document.getElementById('cfg-timeout').value = cfg.timeout || 5;
+  document.getElementById('cfg-status').textContent = '';
+  document.getElementById('config-panel').classList.add('open');
+}
+function closeConfig() {
+  document.getElementById('config-panel').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════
+//  CLOCK & DATE
+// ══════════════════════════════════════════════
+const DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const MONTHS_CAPS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('h').textContent = pad(now.getHours());
+  document.getElementById('m').textContent = pad(now.getMinutes());
+  document.getElementById('clock-seconds').textContent = ' ' + pad(now.getSeconds());
+  document.getElementById('lock-time').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+  const weekday = DAYS[now.getDay()];
+  const dateStr = now.getDate() + ' de ' + MONTHS[now.getMonth()];
+  document.getElementById('weekday').textContent = weekday;
+  document.getElementById('date-display').textContent = dateStr;
+  document.getElementById('cal-month').textContent = MONTHS_CAPS[now.getMonth()] + ' ' + now.getFullYear();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ══════════════════════════════════════════════
+//  SCREEN WAKE / SLEEP
+// ══════════════════════════════════════════════
+let sleepTimer = null;
+const lockEl = document.getElementById('lock-screen');
+
+function wakeScreen() {
+  lockEl.classList.add('hidden');
+  resetSleepTimer();
+}
+function sleepScreen() {
+  lockEl.classList.remove('hidden');
+}
+function resetSleepTimer() {
+  const cfg = loadConfig();
+  const ms = (cfg.timeout || 5) * 60 * 1000;
+  clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(sleepScreen, ms);
+}
+
+// Touch/click wakes screen
+document.addEventListener('touchstart', wakeScreen, { passive: true });
+document.addEventListener('click', wakeScreen);
+
+// Webhook polling (for Xiaomi sensor via Home Assistant)
+let lastWebhookTime = 0;
+function pollWebhook() {
+  const cfg = loadConfig();
+  if (!cfg.webhook) return;
+  fetch(cfg.webhook, { method: 'POST' })
+    .then(r => { if (r.ok) { wakeScreen(); } })
+    .catch(() => {});
+}
+setInterval(pollWebhook, 3000);
+
+// Start sleep timer on load
+setTimeout(resetSleepTimer, 500);
+
+// ══════════════════════════════════════════════
+//  WEATHER (Open-Meteo, no API key needed)
+// ══════════════════════════════════════════════
+const WEATHER_CODES = {
+  0:'Despejado',1:'Casi despejado',2:'Parcialmente nublado',3:'Nublado',
+  45:'Niebla',48:'Niebla helada',
+  51:'Llovizna ligera',53:'Llovizna',55:'Llovizna intensa',
+  61:'Lluvia ligera',63:'Lluvia',65:'Lluvia intensa',
+  71:'Nieve ligera',73:'Nieve',75:'Nieve intensa',
+  80:'Chubascos',81:'Chubascos',82:'Chubascos fuertes',
+  95:'Tormenta',99:'Tormenta con granizo',
+};
+const WEATHER_ICONS = {
+  0:'☀',1:'🌤',2:'⛅',3:'☁',45:'🌫',48:'🌫',
+  51:'🌦',53:'🌦',55:'🌧',61:'🌧',63:'🌧',65:'🌧',
+  71:'❄',73:'❄',75:'❄',80:'🌦',81:'🌧',82:'🌧',
+  95:'⛈',99:'⛈',
+};
+
+async function fetchWeather(city) {
+  try {
+    const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=es`);
+    const geo = await geoRes.json();
+    if (!geo.results || !geo.results.length) return;
+    const { latitude, longitude } = geo.results[0];
+    const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&hourly=apparent_temperature&timezone=auto`);
+    const w = await wRes.json();
+    const cw = w.current_weather;
+    const temp = Math.round(cw.temperature);
+    const code = cw.weathercode;
+    document.getElementById('weather-temp').textContent = temp + '°';
+    document.getElementById('weather-icon').textContent = WEATHER_ICONS[code] || '🌡';
+    document.getElementById('weather-text').textContent = WEATHER_CODES[code] || 'Variable';
+  } catch(e) {
+    document.getElementById('weather-text').textContent = 'sin datos';
+  }
+}
+
+// ══════════════════════════════════════════════
+//  CALENDAR (iCal parser, no library)
+// ══════════════════════════════════════════════
+function parseIcal(text) {
+  const events = [];
+  const lines = text.replace(/\r\n /g, '').replace(/\r\n\t/g, '').split(/\r\n|\n|\r/);
+  let ev = null;
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { ev = {}; }
+    else if (line === 'END:VEVENT' && ev) { events.push(ev); ev = null; }
+    else if (ev) {
+      const colon = line.indexOf(':');
+      if (colon < 0) continue;
+      const key = line.substring(0, colon).split(';')[0].toUpperCase();
+      const val = line.substring(colon + 1);
+      if (key === 'SUMMARY') ev.summary = val;
+      else if (key === 'DTSTART') ev.dtstart = val;
+      else if (key === 'DTEND') ev.dtend = val;
+      else if (key === 'LOCATION') ev.location = val;
+      else if (key === 'DESCRIPTION') ev.description = val;
+    }
+  }
+  return events;
+}
+
+function parseDate(str) {
+  if (!str) return null;
+  str = str.replace('Z', '');
+  if (str.length === 8) {
+    // all-day: YYYYMMDD
+    return new Date(
+      parseInt(str.slice(0,4)),
+      parseInt(str.slice(4,6)) - 1,
+      parseInt(str.slice(6,8))
+    );
+  }
+  // YYYYMMDDTHHMMSS
+  return new Date(
+    parseInt(str.slice(0,4)),
+    parseInt(str.slice(4,6)) - 1,
+    parseInt(str.slice(6,8)),
+    parseInt(str.slice(9,11)),
+    parseInt(str.slice(11,13)),
+    parseInt(str.slice(13,15))
+  );
+}
+
+function formatTime(date) {
+  if (!date) return '';
+  const h = date.getHours(), m = date.getMinutes();
+  if (h === 0 && m === 0) return 'Todo el día';
+  return pad(h) + ':' + pad(m);
+}
+
+async function fetchCalendar(url) {
+  if (!url) return;
+  try {
+    // Use a CORS proxy for iCal
+    const proxy = 'https://api.allorigins.win/raw?url=';
+    const res = await fetch(proxy + encodeURIComponent(url));
+    const text = await res.text();
+    const events = parseIcal(text);
+
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+    const filtered = events
+      .map(ev => ({ ...ev, start: parseDate(ev.dtstart), end: parseDate(ev.dtend) }))
+      .filter(ev => ev.start && ev.start >= monthStart && ev.start <= monthEnd)
+      .sort((a, b) => a.start - b.start);
+
+    renderEvents(filtered, now);
+  } catch(e) {
+    document.getElementById('events-list').innerHTML = '<div class="no-events">Error al cargar el calendario.<br>Comprueba la URL en ⚙</div>';
+  }
+}
+
+function renderEvents(events, now) {
+  const container = document.getElementById('events-list');
+  if (!events.length) {
+    container.innerHTML = '<div class="no-events">Sin eventos este mes</div>';
+    return;
+  }
+
+  let html = '';
+  let lastDay = '';
+
+  const todayStr = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate());
+
+  for (const ev of events) {
+    const d = ev.start;
+    const dayStr = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+    const isToday = dayStr === todayStr;
+
+    if (dayStr !== lastDay) {
+      const label = isToday
+        ? 'Hoy — ' + d.getDate() + ' de ' + MONTHS[d.getMonth()]
+        : DAYS[d.getDay()] + ' ' + d.getDate();
+      html += `<div class="event-item" style="background:none;padding:0;border:none"><div class="event-date-label">${label}</div></div>`;
+      lastDay = dayStr;
+    }
+
+    const timeStr = formatTime(ev.start);
+    const subParts = [];
+    if (ev.location) subParts.push('📍 ' + ev.location);
+
+    html += `
+      <div class="event-item ${isToday ? 'today' : ''}">
+        <div class="event-time">${timeStr}</div>
+        <div>
+          <div class="event-title">${escapeHtml(ev.summary || 'Sin título')}</div>
+          ${subParts.length ? `<div class="event-sub">${escapeHtml(subParts.join(' · '))}</div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  container.innerHTML = html;
+
+  // Scroll to today's first event
+  const todayEl = container.querySelector('.event-item.today');
+  if (todayEl) todayEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════════
+//  INIT & REFRESH
+// ══════════════════════════════════════════════
+function init() {
+  const cfg = loadConfig();
+  fetchWeather(cfg.city || 'Valencia');
+  if (cfg.calUrl) fetchCalendar(cfg.calUrl);
+}
+
+init();
+setInterval(() => { init(); }, 5 * 60 * 1000); // refresh every 5 min
+</script>
+</body>
+</html>
